@@ -36,7 +36,7 @@ function cashInput(Branch $branch, QueueService $service): array
         'notes' => 'Setoran hari ini', 'source_of_funds' => 'Gaji', 'transaction_purpose' => 'Menabung'];
 }
 
-test('lookup forwards the supplied savings contract and does not expose balance or identity', function () {
+test('lookup forwards the supplied savings contract and exposes balance without identity', function () {
     [$branch, $service] = setupCash();
     Http::fake(['https://api.bw.com:3232/slip/tabungan' => Http::response(bankResponse())]);
     $data = cashInput($branch, $service);
@@ -44,7 +44,8 @@ test('lookup forwards the supplied savings contract and does not expose balance 
     $this->postJson('/client/kantor-pusat/rekening', $data)->assertOk()
         ->assertJsonPath('account.customer_name', 'NASABAH UJI')
         ->assertJsonPath('account.account_reference', '10.01.01.55765')
-        ->assertDontSee('14242299')->assertDontSee('IDENTITAS-RAHASIA');
+        ->assertJsonPath('account.balance', 14242299)
+        ->assertDontSee('IDENTITAS-RAHASIA');
 
     Http::assertSent(fn ($request) => $request->method() === 'POST' && $request->data() === [
         'kodeCabang' => '01', 'noTab' => '10010155765', 'setor' => '0', 'tarik' => '0',

@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class BankSlipClient
 {
-    /** @return array{customer_name: string, customer_address: string, account_reference: string, customer_id: ?string} */
+    /** @return array{customer_name: string, customer_address: string, account_reference: string, customer_id: ?string, balance: int|float|string|null} */
     public function lookup(string $product, string $bankCode, string $accountNumber): array
     {
         $apiProduct = $product === 'tarik_tunai' ? 'tabungan' : $product;
@@ -82,6 +82,7 @@ class BankSlipClient
         return [
             'customer_name' => $record['Nama'], 'customer_address' => $record['Alamat'] ?? '',
             'account_reference' => $record[$config['response_field']], 'customer_id' => $record['NasabahID'] ?? null,
+            'balance' => $record['Saldo'] ?? null,
         ];
     }
 }

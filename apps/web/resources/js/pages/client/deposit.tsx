@@ -1,20 +1,23 @@
-import { NumericKeypad } from '@/components/numeric-keypad';
-import { Feedback } from '@/components/queue-common';
-import { createRequestId } from '@/lib/request-id';
-import ClientLayout from '@/layouts/client-layout';
-import { branch as branchHome } from '@/routes/client';
-import { lookup as lookupAccount } from '@/routes/client/account';
-import { store as storeTicket } from '@/routes/client/branch';
-import type { Branch, Service } from '@/types/queue';
-import { Head, Link, useForm, useHttp, usePoll } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { NumericKeypad } from "@/components/numeric-keypad";
+import { Feedback } from "@/components/queue-common";
+import ClientLayout from "@/layouts/client-layout";
+import { createRequestId } from "@/lib/request-id";
+import { branch as branchHome } from "@/routes/client";
+import { lookup as lookupAccount } from "@/routes/client/account";
+import { store as storeTicket } from "@/routes/client/branch";
+import type { Branch, Service } from "@/types/queue";
+import { EyeIcon, EyeOffIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Head, Link, useForm, useHttp, usePoll } from "@inertiajs/react";
+import { useRef, useState } from "react";
 
 type Account = {
     customer_name: string;
     customer_address: string;
     account_reference: string;
+    balance: number | string | null;
 };
-type Field = 'account_number' | 'amount';
+type Field = "account_number" | "amount";
 type Props = {
     branch: Branch;
     service: Service;
@@ -22,50 +25,51 @@ type Props = {
     isOpen: boolean;
 };
 const presets = [
-    { value: 10000, label: 'Rp10 rb' },
-    { value: 50000, label: 'Rp50 rb' },
-    { value: 100000, label: 'Rp100 rb' },
-    { value: 200000, label: 'Rp200 rb' },
-    { value: 500000, label: 'Rp500 rb' },
-    { value: 1000000, label: 'Rp1 jt' },
+    { value: 10000, label: "Rp10 rb" },
+    { value: 50000, label: "Rp50 rb" },
+    { value: 100000, label: "Rp100 rb" },
+    { value: 200000, label: "Rp200 rb" },
+    { value: 500000, label: "Rp500 rb" },
+    { value: 1000000, label: "Rp1 jt" },
 ];
-const rupiah = (amount: string) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
+const rupiah = (amount: number | string | null) =>
+    new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
         maximumFractionDigits: 0,
     }).format(Number(amount || 0));
 
 export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
-    usePoll(5000, { only: ['isOpen'] });
+    usePoll(5000, { only: ["isOpen"] });
     const accountRef = useRef<HTMLInputElement>(null);
     const amountRef = useRef<HTMLInputElement>(null);
     const [activeField, setActiveField] = useState<Field | null>(
-        'account_number',
+        "account_number",
     );
     const [account, setAccount] = useState<Account | null>(null);
-    const [lookupError, setLookupError] = useState('');
+    const [showBalance, setShowBalance] = useState(false);
+    const [lookupError, setLookupError] = useState("");
     const [senderEdited, setSenderEdited] = useState(false);
     const form = useForm({
         branch_id: branch.id,
         service_id: service.id,
         request_id: createRequestId(),
-        account_number: '',
-        amount: '',
-        sender_name: '',
-        sender_address: '',
-        notes: '',
-        source_of_funds: '',
-        transaction_purpose: '',
+        account_number: "",
+        amount: "",
+        sender_name: "",
+        sender_address: "",
+        notes: "",
+        source_of_funds: "",
+        transaction_purpose: "",
     });
     const lookup = useHttp<
         { service_id: string; account_number: string; request_id: string },
         { account: Account }
-    >({ service_id: '', account_number: '', request_id: '' });
+    >({ service_id: "", account_number: "", request_id: "" });
     const locked = form.processing || lookup.processing;
-    const isWithdrawal = service.transaction_type === 'tarik_tunai';
-    const transactionLabel = isWithdrawal ? 'penarikan' : 'setoran';
-    const transactionLabelTitle = isWithdrawal ? 'Penarikan' : 'Setoran';
+    const isWithdrawal = service.transaction_type === "tarik_tunai";
+    const transactionLabel = isWithdrawal ? "penarikan" : "setoran";
+    const transactionLabelTitle = isWithdrawal ? "Penarikan" : "Setoran";
     const canCheck =
         !locked &&
         isOpen &&
@@ -79,9 +83,9 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
 
     function updateField(field: Field, value: string) {
         const next = value
-            .replace(/\D/g, '')
-            .slice(0, field === 'account_number' ? 30 : 13);
-        if (field === 'account_number') {
+            .replace(/\D/g, "")
+            .slice(0, field === "account_number" ? 30 : 13);
+        if (field === "account_number") {
             if (next === form.data.account_number) return;
             form.setData((current) => ({
                 ...current,
@@ -89,19 +93,21 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                 request_id: createRequestId(),
             }));
             setAccount(null);
+            setShowBalance(false);
             lookup.clearErrors();
-            setLookupError('');
-            form.clearErrors('account_number');
+            setLookupError("");
+            form.clearErrors("account_number");
         } else {
-            form.setData('amount', next);
-            form.clearErrors('amount');
+            form.setData("amount", next);
+            form.clearErrors("amount");
         }
     }
 
     async function checkAccount() {
         if (!canCheck) return;
         setAccount(null);
-        setLookupError('');
+        setShowBalance(false);
+        setLookupError("");
         lookup.clearErrors();
         form.clearErrors();
         lookup.transform(() => ({
@@ -113,14 +119,14 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
             const result = await lookup.post(lookupAccount.url(branch.slug));
             setAccount(result.account);
             if (!senderEdited)
-                form.setData('sender_name', result.account.customer_name);
-            setActiveField('amount');
+                form.setData("sender_name", result.account.customer_name);
+            setActiveField("amount");
             requestAnimationFrame(() =>
                 amountRef.current?.focus({ preventScroll: true }),
             );
         } catch {
             setLookupError(
-                'Rekening belum berhasil diperiksa. Periksa nomor rekening atau coba kembali.',
+                "Rekening belum berhasil diperiksa. Periksa nomor rekening atau coba kembali.",
             );
         }
     }
@@ -141,7 +147,7 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                             {service.name}
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            {branch.name} · Masukkan nomor rekening dan jumlah{' '}
+                            {branch.name} · Masukkan nomor rekening dan jumlah{" "}
                             {transactionLabel}.
                         </p>
                     </div>
@@ -200,21 +206,21 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                     placeholder="Nomor rekening Anda"
                                     aria-describedby="account-help"
                                     onFocus={() =>
-                                        setActiveField('account_number')
+                                        setActiveField("account_number")
                                     }
                                     onChange={(e) =>
                                         updateField(
-                                            'account_number',
+                                            "account_number",
                                             e.target.value,
                                         )
                                     }
                                     onKeyDown={(e) => {
-                                        if (e.key === 'Enter') {
+                                        if (e.key === "Enter") {
                                             e.preventDefault();
                                             void checkAccount();
                                         }
                                     }}
-                                    className={`field min-h-14 min-w-0 flex-1 text-lg! font-semibold ${activeField === 'account_number' ? 'border-primary! ring-2 ring-blue-100' : ''}`}
+                                    className={`field min-h-14 min-w-0 flex-1 text-lg! font-semibold ${activeField === "account_number" ? "border-primary! ring-2 ring-blue-100" : ""}`}
                                 />
                                 <button
                                     type="button"
@@ -223,8 +229,8 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                     onClick={() => void checkAccount()}
                                 >
                                     {lookup.processing
-                                        ? 'Memeriksa…'
-                                        : 'Cek rekening'}
+                                        ? "Memeriksa…"
+                                        : "Cek rekening"}
                                 </button>
                             </div>
                             <p
@@ -256,9 +262,9 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                             {account && (
                                 <div
                                     role="status"
-                                    className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3"
+                                    className="mt-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3"
                                 >
-                                    <p className="text-xs font-semibold text-emerald-700">
+                                    <p className="text-xs font-semibold text-green-700">
                                         REKENING TERVERIFIKASI
                                     </p>
                                     <p className="mt-1 font-bold text-slate-900">
@@ -267,6 +273,45 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                     <p className="mt-1 text-xs text-slate-600">
                                         {account.account_reference}
                                     </p>
+                                    <p className="mt-1 text-xs text-slate-600">
+                                        {account.customer_address}
+                                    </p>
+                                    <div className="mt-3 flex items-center justify-between gap-3 shadow pt-3 bg-white p-3 rounded-xl">
+                                        <div>
+                                            <p className="text-xs font-semibold text-slate-600">
+                                                Saldo rekening
+                                            </p>
+                                            <p className="mt-1 font-bold text-slate-900">
+                                                {showBalance
+                                                    ? rupiah(account.balance)
+                                                    : "••••••••"}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="rounded-lg p-2 text-slate-600 transition hover:bg-emerald-100 hover:text-slate-900"
+                                            aria-label={
+                                                showBalance
+                                                    ? "Sensor saldo rekening"
+                                                    : "Lihat saldo rekening"
+                                            }
+                                            aria-pressed={showBalance}
+                                            onClick={() =>
+                                                setShowBalance(
+                                                    (visible) => !visible,
+                                                )
+                                            }
+                                        >
+                                            <HugeiconsIcon
+                                                icon={
+                                                    showBalance
+                                                        ? EyeOffIcon
+                                                        : EyeIcon
+                                                }
+                                                size={20}
+                                            />
+                                        </button>
+                                    </div>
                                 </div>
                             )}
                         </div>
@@ -291,17 +336,17 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                 value={form.data.amount}
                                 disabled={locked}
                                 placeholder={`Masukkan jumlah ${transactionLabel}`}
-                                onFocus={() => setActiveField('amount')}
+                                onFocus={() => setActiveField("amount")}
                                 onChange={(e) =>
-                                    updateField('amount', e.target.value)
+                                    updateField("amount", e.target.value)
                                 }
                                 onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
+                                    if (e.key === "Enter") {
                                         e.preventDefault();
                                         amountRef.current?.blur();
                                     }
                                 }}
-                                className={`field min-h-14 text-xl! font-bold ${activeField === 'amount' ? 'border-primary! ring-2 ring-blue-100' : ''}`}
+                                className={`field min-h-14 text-xl! font-bold ${activeField === "amount" ? "border-primary! ring-2 ring-blue-100" : ""}`}
                             />
                             <p
                                 className="mt-2 text-lg font-bold text-primary"
@@ -327,15 +372,15 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                         }
                                         onClick={() => {
                                             updateField(
-                                                'amount',
+                                                "amount",
                                                 String(preset.value),
                                             );
-                                            setActiveField('amount');
+                                            setActiveField("amount");
                                             amountRef.current?.focus({
                                                 preventScroll: true,
                                             });
                                         }}
-                                        className={`min-h-11 touch-manipulation rounded-xl border px-2 text-sm font-semibold transition disabled:opacity-50 ${form.data.amount === String(preset.value) ? 'border-primary bg-blue-50 text-primary ring-1 ring-primary' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}
+                                        className={`min-h-11 touch-manipulation rounded-xl border px-2 text-sm font-semibold transition disabled:opacity-50 ${form.data.amount === String(preset.value) ? "border-primary bg-blue-50 text-primary ring-1 ring-primary" : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"}`}
                                     >
                                         {preset.label}
                                     </button>
@@ -344,8 +389,8 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                         </div>
                         <details className="rounded-xl border border-slate-200 px-4 py-3">
                             <summary className="cursor-pointer text-sm font-medium text-slate-600">
-                                Data {isWithdrawal ? 'penarik' : 'penyetor'} &
-                                keterangan{' '}
+                                Data {isWithdrawal ? "penarik" : "penyetor"} &
+                                keterangan{" "}
                                 <span className="text-xs font-normal text-slate-400">
                                     (opsional)
                                 </span>
@@ -357,18 +402,18 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                 {(
                                     [
                                         [
-                                            'sender_name',
+                                            "sender_name",
                                             isWithdrawal
-                                                ? 'Nama penarik'
-                                                : 'Nama penyetor',
+                                                ? "Nama penarik"
+                                                : "Nama penyetor",
                                         ],
-                                        ['sender_address', 'Alamat penyetor'],
-                                        ['source_of_funds', 'Sumber dana'],
+                                        ["sender_address", "Alamat penyetor"],
+                                        ["source_of_funds", "Sumber dana"],
                                         [
-                                            'transaction_purpose',
-                                            'Tujuan transaksi',
+                                            "transaction_purpose",
+                                            "Tujuan transaksi",
                                         ],
-                                        ['notes', 'Keterangan'],
+                                        ["notes", "Keterangan"],
                                     ] as const
                                 ).map(([field, label]) => (
                                     <label
@@ -380,11 +425,11 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                             type="text"
                                             className="field mt-1"
                                             maxLength={
-                                                field === 'sender_name'
+                                                field === "sender_name"
                                                     ? 150
                                                     : [
-                                                            'source_of_funds',
-                                                            'transaction_purpose',
+                                                            "source_of_funds",
+                                                            "transaction_purpose",
                                                         ].includes(field)
                                                       ? 500
                                                       : 2000
@@ -396,7 +441,7 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                                                     field,
                                                     e.target.value,
                                                 );
-                                                if (field === 'sender_name')
+                                                if (field === "sender_name")
                                                     setSenderEdited(true);
                                             }}
                                         />
@@ -412,7 +457,7 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                             >
                                 {form.processing
                                     ? `Menyimpan ${transactionLabel}…`
-                                    : 'Simpan & ambil nomor antrean →'}
+                                    : "Simpan & ambil nomor antrean →"}
                             </button>
                             <p className="mt-3 text-center text-xs leading-5 text-slate-500">
                                 Pastikan rekening dan nominal sesuai. Transaksi
@@ -424,29 +469,29 @@ export default function Deposit({ branch, service, bankCode, isOpen }: Props) {
                         <NumericKeypad
                             variant="inline"
                             label={
-                                activeField === 'account_number'
-                                    ? 'Nomor rekening'
-                                    : activeField === 'amount'
+                                activeField === "account_number"
+                                    ? "Nomor rekening"
+                                    : activeField === "amount"
                                       ? `Jumlah ${transactionLabel}`
-                                      : 'Pilih isian angka'
+                                      : "Pilih isian angka"
                             }
-                            value={activeField ? form.data[activeField] : ''}
-                            maxLength={activeField === 'amount' ? 13 : 30}
+                            value={activeField ? form.data[activeField] : ""}
+                            maxLength={activeField === "amount" ? 13 : 30}
                             disabled={locked || activeField === null}
                             confirmDisabled={
-                                activeField === 'account_number' && !canCheck
+                                activeField === "account_number" && !canCheck
                             }
                             confirmLabel={
-                                activeField === 'account_number'
-                                    ? 'Cek rekening →'
-                                    : 'Selesai'
+                                activeField === "account_number"
+                                    ? "Cek rekening →"
+                                    : "Selesai"
                             }
                             onValueChange={(value) => {
                                 if (activeField)
                                     updateField(activeField, value);
                             }}
                             onConfirm={() => {
-                                if (activeField === 'account_number')
+                                if (activeField === "account_number")
                                     void checkAccount();
                                 else amountRef.current?.blur();
                             }}

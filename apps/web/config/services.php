@@ -7,6 +7,7 @@ return [
         'base_url' => $bankSlipBaseUrl,
         'branch_code' => env('BANK_SLIP_BRANCH_CODE', '01'),
         'token' => env('BANK_SLIP_TOKEN'),
+        'verify_ssl' => env('BANK_SLIP_VERIFY_SSL', true),
         'products' => [
             'tabungan' => ['url' => env('BANK_SLIP_TABUNGAN_URL', $bankSlipBaseUrl.'/slip/tabungan'), 'request_field' => 'noTab', 'response_field' => 'NoTab'],
             'deposito' => ['url' => env('BANK_SLIP_DEPOSITO_URL', $bankSlipBaseUrl.'/slip/deposito'), 'request_field' => env('BANK_SLIP_DEPOSITO_REQUEST_FIELD', 'noDep'), 'response_field' => env('BANK_SLIP_DEPOSITO_RESPONSE_FIELD', 'NoDep')],

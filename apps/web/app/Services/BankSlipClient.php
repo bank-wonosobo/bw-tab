@@ -19,6 +19,9 @@ class BankSlipClient
             throw ValidationException::withMessages(['account_number' => 'Layanan cek rekening belum dikonfigurasi. Hubungi petugas.']);
         }
         $client = Http::acceptJson()->asJson()->connectTimeout(3)->timeout(10)->withoutRedirecting();
+        if (! config('services.bank_slip.verify_ssl')) {
+            $client = $client->withoutVerifying();
+        }
         if ($token = config('services.bank_slip.token')) {
             $client = $client->withToken($token);
         }
@@ -32,10 +35,11 @@ class BankSlipClient
                 'keterangan' => '',
                 ...($apiProduct === 'pinjaman' ? [] : ['sumberDana' => '', 'tujuanTransaksi' => '']),
             ]);
-        } catch (ConnectionException) {
+        } catch (ConnectionException $exception) {
             Log::warning('Bank slip API tidak dapat dihubungi.', [
                 'url' => $config['url'],
                 'product' => $apiProduct,
+                'error' => $exception->getMessage(),
             ]);
             throw ValidationException::withMessages(['account_number' => 'API rekening tidak dapat dihubungi. Silakan coba kembali.']);
         }

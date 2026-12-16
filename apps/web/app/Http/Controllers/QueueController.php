@@ -9,6 +9,7 @@ use App\Models\QueueService;
 use App\Models\QueueSession;
 use App\Models\QueueTicket;
 use App\Models\ServiceCounter;
+use App\Models\User;
 use App\Services\DepositIntake;
 use App\Services\QueueManager;
 use Illuminate\Http\RedirectResponse;
@@ -86,20 +87,30 @@ class QueueController extends Controller
         $branches = Branch::where('is_active', true)->orderBy('code')->get(['id', 'name']);
         $request->validate(['branch_id' => ['nullable', 'uuid', 'exists:branches,id']]);
         $branchId = $request->query('branch_id', $branches->first()?->id);
-        $calls = QueueCall::whereHas('ticket.session', fn ($q) => $q->where('branch_id', $branchId)->whereDate('business_date', today()))->with(['ticket:id,ticket_code,status', 'counter:id,name,code'])->latest('called_at')->orderByDesc('id')->limit(8)->get();
+        $calls = QueueCall::whereHas('ticket.session', fn ($q) => $q->where('branch_id', $branchId)->whereDate('business_date', today()))->with(['ticket:id,ticket_code,status', 'counter:id,name,code', 'calledBy:id,name'])->latest('called_at')->orderByDesc('id')->limit(8)->get();
         $currentTickets = QueueTicket::whereIn('status', ['CALLED', 'SERVING'])
             ->whereHas('session', fn ($q) => $q->where('branch_id', $branchId)->whereDate('business_date', today()))
             ->with('service:id,name')
             ->get(['id', 'counter_id', 'service_id', 'ticket_code', 'status'])
             ->keyBy('counter_id');
         $counters = ServiceCounter::where('branch_id', $branchId)->with('services:id,name')->orderBy('code')
-            ->get(['id', 'name', 'is_active'])->map(fn (ServiceCounter $counter): array => [
+            ->get(['id', 'name', 'is_active']);
+        $officers = User::whereIn('counter_id', $counters->pluck('id'))
+            ->get(['id', 'name', 'counter_id'])
+            ->keyBy('counter_id');
+        $recentCallers = $calls->filter(fn (QueueCall $call): bool => $call->calledBy !== null)->unique('counter_id')->keyBy('counter_id');
+        $counters = $counters->map(function (ServiceCounter $counter) use ($currentTickets, $officers, $recentCallers): array {
+            $officer = $officers->get($counter->id) ?? $recentCallers->get($counter->id)?->calledBy;
+
+            return [
                 'id' => $counter->id,
                 'name' => $counter->name,
                 'is_active' => $counter->is_active,
                 'services' => $counter->services->map(fn (QueueService $service): array => ['id' => $service->id, 'name' => $service->name]),
                 'current' => $currentTickets->get($counter->id),
-            ]);
+                'officer' => $officer ? ['id' => $officer->id, 'name' => $officer->name, 'photo_url' => null] : null,
+            ];
+        });
 
         return Inertia::render('client/display', ['branches' => $branches, 'branchId' => $branchId, 'calls' => $calls, 'counters' => $counters, 'settings' => AppSetting::values('display')]);
     }

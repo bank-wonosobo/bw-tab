@@ -16,8 +16,8 @@ export default function ClientLayout({
             <header className="no-print border-t-4 border-red-600 bg-primary text-white shadow-sm">
                 <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
                     <Link href={home} className="flex items-center gap-3">
-                        <span className="flex size-11 items-center justify-center rounded-xl bg-primary font-bold text-white">
-                            BW
+                        <span className="flex size-11 items-center justify-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-white/30">
+                            <img src="/logo.png" alt="Logo Bank Wonosobo" className="h-full w-full object-contain p-1" />
                         </span>
                         <span>
                             <strong className="block">Bank Wonosobo</strong>

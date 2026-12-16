@@ -132,8 +132,8 @@ export default function SetoranTabunganPage({
             <header className="shrink-0 border-b bg-white">
                 <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between px-5 sm:px-8">
                     <div className="flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-xl bg-blue-600 text-white">
-                            <HugeiconsIcon icon={BankIcon} size={23} />
+                        <div className="flex size-10 items-center justify-center overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+                            <img src="/logo.png" alt="Logo Bank Wonosobo" className="h-full w-full object-contain p-1" />
                         </div>
 
                         <div>

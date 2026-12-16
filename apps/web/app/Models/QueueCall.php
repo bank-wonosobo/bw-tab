@@ -33,4 +33,10 @@ class QueueCall extends Model
     {
         return $this->belongsTo(ServiceCounter::class, 'counter_id');
     }
+
+    /** @return BelongsTo<User, $this> */
+    public function calledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'called_by');
+    }
 }

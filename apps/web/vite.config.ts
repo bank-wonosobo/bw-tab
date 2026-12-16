@@ -44,12 +44,16 @@ export default defineConfig({
                 "**/vendor/**",
             ],
         },
-        host: "0.0.0.0",
+        host: "127.0.0.1",
         port: 5173,
         strictPort: true,
-        // hmr: {
-        //     host: "192.168.110.126", // IP komputer server
-        // },
+        origin: "http://127.0.0.1:5173",
+        cors: {
+            origin: /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/,
+        },
+        hmr: {
+            host: "127.0.0.1",
+        },
     },
     lint: {
         ignorePatterns: [

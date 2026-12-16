@@ -205,8 +205,12 @@ export default function Display({
             <div className="relative z-10">
             <header className="mb-7 flex flex-wrap items-center justify-between gap-5 border-b border-slate-100/80 pb-5">
                 <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-700 text-sm font-black tracking-tight text-white shadow-lg shadow-blue-200">
-                        BW
+                    <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-blue-100 ring-1 ring-blue-100">
+                        <img
+                            src="/logo.png"
+                            alt="Logo Bank Wonosobo"
+                            className="h-full w-full object-contain p-1"
+                        />
                     </div>
                     <div>
                         <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">

@@ -426,7 +426,7 @@ export default function Display({
                     ))}
                 </div>
             </div>
-            {carouselSection === 0 ? (
+            <div className={carouselSection === 0 ? "block" : "hidden"}>
             <section aria-labelledby="counters-heading" className="mb-7">
                 <div className="mb-4 flex items-end justify-between gap-3">
                     <div>
@@ -520,7 +520,8 @@ export default function Display({
                     </p>
                 )}
             </section>
-            ) : (
+            </div>
+            <div className={carouselSection === 1 ? "block" : "hidden"}>
             <div className="grid items-stretch gap-7 lg:grid-cols-[1fr_1.6fr]">
                 <section className="relative overflow-hidden rounded-3xl border border-blue-100 bg-blue-50 px-7 py-10 text-center shadow-sm sm:px-10 sm:py-14">
                     <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-blue-100/70" />
@@ -550,7 +551,7 @@ export default function Display({
                     />
                 </section>
             </div>
-            )}
+            </div>
             <footer className="mt-10 rounded-2xl border border-slate-200/80 bg-white/75 p-5 text-center text-lg text-slate-600  backdrop-blur-sm">
                 {settings.message}
             </footer>
